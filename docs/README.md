@@ -1,0 +1,1 @@
+Ce projet est développer avec le framework Laravel et a pour but de faciliter la vie des patient et celle du personnel soyant dans les cliniques.
