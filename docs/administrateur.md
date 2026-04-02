@@ -1,0 +1,1 @@
+1. Création d'un administrateur: php artisan db:seed // fichier de reference est dans database/seeders/DatabaseSeeder.php

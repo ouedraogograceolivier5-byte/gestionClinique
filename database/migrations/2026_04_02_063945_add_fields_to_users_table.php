@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('nom')->after('name');
-            $table->string('prenom')->after('nom');
+            $table->string('nom')->nullable()->after('name');
+            $table->string('prenom')->nullable()->after('nom');
             $table->string('telephone')->nullable()->after('prenom');
             $table->string('adresse')->nullable()->after('telephone');
             $table->enum('sexe', ['Masculin', 'Féminin'])->nullable()->after('adresse');
