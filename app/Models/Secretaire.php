@@ -8,4 +8,21 @@ use Illuminate\Database\Eloquent\Model;
 class Secretaire extends Model
 {
     use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'service_id',
+        'poste',
+        'horaire_travail',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
+    }
 }

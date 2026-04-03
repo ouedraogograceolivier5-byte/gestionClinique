@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Specialite;
 use App\Models\Administrateur;
 use App\Models\User;
 use App\Models\Medecin;
@@ -37,7 +38,7 @@ class AdministrateurController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(15);
 
-        return view('administrateur.utilisateurs.index', compact('utilisateurs'));
+        return view('administrateur.index', compact('utilisateurs'));
     }
 
     /**
@@ -45,7 +46,9 @@ class AdministrateurController extends Controller
      */
     public function create()
     {
-        return view('administrateur.utilisateurs.create');
+        $specialites = Specialite::LISTE;
+        $services = \App\Models\Service::where('actif', true)->orderBy('nom')->get();
+        return view('administrateur.utilisateurs.create', compact('specialites', 'services'));
     }
 
     /**
@@ -53,30 +56,57 @@ class AdministrateurController extends Controller
      */
     public function store(Request $request)
     {
+        // Validation de base
         $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'prenom'   => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role'     => ['required', 'in:patient,medecin,secretaire,administrateur'],
+            'name'      => ['required', 'string', 'max:255'],
+            'prenom'    => ['required', 'string', 'max:255'],
+            'email'     => ['required', 'email', 'unique:users,email'],
+            'password'  => ['required', 'string', 'min:8', 'confirmed'],
+            'role'      => ['required', 'in:patient,medecin,secretaire,administrateur'],
             'telephone' => ['nullable', 'string', 'max:20'],
+            'sexe'      => ['nullable', 'in:Masculin,Féminin'],
+            // Spécialité obligatoire uniquement pour médecin
+            'specialite' => $request->role === 'medecin'
+                ? ['required', 'string', 'in:' . implode(',', Specialite::LISTE)]
+                : ['nullable'],
         ]);
 
+        // Créer l'utilisateur avec le bon rôle
         $user = User::create([
             'name'      => $request->name,
             'prenom'    => $request->prenom,
             'email'     => $request->email,
             'password'  => Hash::make($request->password),
             'telephone' => $request->telephone,
-            'role'      => $request->role,
+            'sexe'      => $request->sexe,
+            'role'      => $request->role, // ← le rôle vient du formulaire, jamais forcé à 'patient'
         ]);
 
-        // Créer le profil selon le rôle
+        // Créer le profil lié selon le rôle
         match ($request->role) {
-            'patient'        => $user->patient()->create([]),
-            'medecin'        => $user->medecin()->create(['specialite' => $request->specialite]),
-            'administrateur' => $user->administrateur()->create([]),
-            default          => null,
+            'patient' => $user->patient()->create([
+                'date_naissance'       => $request->date_naissance,
+                'groupe_sanguin'       => $request->groupe_sanguin,
+                'antecedents_medicaux' => $request->antecedents_medicaux,
+            ]),
+            'medecin' => $user->medecin()->create([
+                'service_id'    => $request->service_id,
+                'specialite'    => $request->specialite,
+                'numero_ordre'  => $request->numero_ordre,
+                'bureau'        => $request->bureau,
+                'tarif'         => $request->tarif,
+            ]),
+
+            'secretaire' => $user->secretaire()->create([
+                'service_id'     => $request->service_id,
+                'poste'          => $request->poste,
+                'horaire_travail' => $request->horaire_travail,
+            ]),
+            'administrateur' => $user->administrateur()->create([
+                'telephone' => $request->telephone,
+                'adresse'   => $request->adresse,
+            ]),
+            default => null, // secretaire : pas de table séparée pour l'instant
         };
 
         return redirect()->route('administrateur.utilisateurs')
@@ -97,7 +127,8 @@ class AdministrateurController extends Controller
      */
     public function edit(User $user)
     {
-        return view('administrateur.utilisateurs.edit', compact('user'));
+        $specialites = Specialite::LISTE;
+        return view('administrateur.utilisateurs.edit', compact('user', 'specialites'));
     }
 
     /**
@@ -110,11 +141,26 @@ class AdministrateurController extends Controller
             'prenom'    => ['required', 'string', 'max:255'],
             'email'     => ['required', 'email', 'unique:users,email,' . $user->id],
             'telephone' => ['nullable', 'string', 'max:20'],
+            'sexe'      => ['nullable', 'in:Masculin,Féminin'],
         ]);
 
-        $user->update($request->only(['name', 'prenom', 'email', 'telephone']));
+        $user->update($request->only(['name', 'prenom', 'email', 'telephone', 'sexe', 'adresse']));
 
-        return redirect()->route('administrateur.utilisateurs')
+        // Mettre à jour le profil médecin si spécialité fournie
+        if ($user->role === 'medecin' && $request->filled('specialite') && $user->medecin) {
+            $user->medecin->update(['specialite' => $request->specialite]);
+        }
+
+        // Mettre à jour le profil secrétaire si horaire fourni
+        if ($user->role === 'secretaire' && $user->secretaire) {
+            $user->secretaire->update([
+                'poste'           => $request->poste,
+                'horaire_travail' => $request->horaire_travail,
+                'service_id'      => $request->service_id,
+            ]);
+        }
+
+        return redirect()->route('administrateur.utilisateurs.show', $user->id)
             ->with('success', 'Utilisateur mis à jour avec succès.');
     }
 
@@ -123,7 +169,6 @@ class AdministrateurController extends Controller
      */
     public function destroy(User $user)
     {
-        // Empêcher l'admin de se supprimer lui-même
         if ($user->id === Auth::id()) {
             return back()->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
         }
@@ -144,7 +189,6 @@ class AdministrateurController extends Controller
         }
 
         $user->update(['actif' => !$user->actif]);
-
         $statut = $user->actif ? 'activé' : 'désactivé';
 
         return back()->with('success', "Le compte a été {$statut} avec succès.");
@@ -159,9 +203,7 @@ class AdministrateurController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user->update([
-            'password' => Hash::make($request->password),
-        ]);
+        $user->update(['password' => Hash::make($request->password)]);
 
         return back()->with('success', 'Mot de passe réinitialisé avec succès.');
     }

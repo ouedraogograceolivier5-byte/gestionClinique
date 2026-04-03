@@ -8,4 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 class Patient extends Model
 {
     use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'date_naissance',
+        'groupe_sanguin',
+        'antecedents_medicaux',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

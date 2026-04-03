@@ -19,8 +19,15 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'nom',
+        'prenom',
         'email',
         'password',
+        'telephone',
+        'adresse',
+        'sexe',
+        'role',
+        'actif',
     ];
 
     /**
@@ -46,6 +53,26 @@ class User extends Authenticatable
     public function patient()
     {
         return $this->hasOne(Patient::class);
+    }
+
+    public function medecin()
+    {
+        return $this->hasOne(Medecin::class);
+    }
+
+    public function administrateur()
+    {
+        return $this->hasOne(Administrateur::class);
+    }
+
+    public function secretaire()
+    {
+        return $this->hasOne(Secretaire::class); // quand tu auras ce modèle
+    }
+
+    public function mesNotifications()
+    {
+        return $this->hasMany(\App\Models\Notification::class);
     }
 
     // Méthodes utilitaires pour les rôles
