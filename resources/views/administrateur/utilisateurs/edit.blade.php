@@ -14,6 +14,13 @@
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            {{-- NB --}}
+            <div class="p-4 bg-yellow-50 border border-yellow-300 rounded-lg">
+                <p class="text-sm text-yellow-800">
+                    ⚠️ <strong>NB :</strong> Les champs marqués d'un <span class="text-red-500 font-bold">*</span> rouge sont <strong>obligatoires</strong> et doivent être remplis avant de soumettre le formulaire.
+                </p>
+            </div>
+
             {{-- Formulaire de modification --}}
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
@@ -28,7 +35,7 @@
 
                     @if ($errors->any())
                         <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                            <p class="text-sm font-semibold text-red-700 mb-2">❌ Erreurs :</p>
+                            <p class="text-sm font-semibold text-red-700 mb-2">Erreurs :</p>
                             <ul class="list-disc list-inside text-sm text-red-600 space-y-1">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
@@ -89,14 +96,15 @@
                     </div>
 
                     {{-- Boutons --}}
-                    <div class="flex items-center justify-end gap-3 border-t pt-4">
+                    <div class="flex items-center justify-end gap-6 border-t pt-4">
                         <a href="{{ route('administrateur.utilisateurs.show', $user->id) }}"
-                           class="px-5 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition">
-                            Annuler
+                            style="background-color: #ef4444; color: white;"
+                            class="px-6 py-2 text-sm font-semibold rounded-lg hover:opacity-90 transition">
+                            ✖ Annuler
                         </a>
-                        <button type="submit"
-                                class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
-                            💾 Enregistrer les modifications
+                        <button type="submit" style="background-color: #22c55e; color: white;"
+                            class="px-6 py-2 text-sm font-semibold rounded-lg hover:opacity-90 transition">
+                            ✔ Valider
                         </button>
                     </div>
 
@@ -108,7 +116,7 @@
                 <div class="px-6 py-4 border-b border-gray-100 bg-orange-50">
                     <h4 class="text-sm font-semibold text-orange-700">🔒 Réinitialiser le mot de passe</h4>
                 </div>
-                <form method="POST" action="{{ route('administrateur.utilisateurs.reset-password', $user->id) }}" class="p-6 space-y-4">
+                <form method="POST" action="{{ route('administrateur.utilisateurs.resetPassword', $user->id) }}" class="p-6 space-y-4">
                     @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -124,10 +132,15 @@
                                    placeholder="Répéter le mot de passe">
                         </div>
                     </div>
-                    <div class="flex justify-end">
-                        <button type="submit"
-                                class="px-5 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
-                            🔑 Réinitialiser
+                    <div class="flex justify-end gap-6">
+                        <a href="{{ route('administrateur.utilisateurs.show', $user->id) }}"
+                            style="background-color: #ef4444; color: white;"
+                            class="px-6 py-2 text-sm font-semibold rounded-lg hover:opacity-90 transition">
+                            ✖ Annuler
+                        </a>
+                        <button type="submit" style="background-color: #22c55e; color: white;"
+                            class="px-6 py-2 text-sm font-semibold rounded-lg hover:opacity-90 transition">
+                            ✔ Valider
                         </button>
                     </div>
                 </form>

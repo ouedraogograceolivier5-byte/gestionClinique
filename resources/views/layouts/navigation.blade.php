@@ -71,7 +71,7 @@
                                 🏠 Dashboard
                             </x-nav-link>
 
-                            <x-nav-link href="#" :active="false">
+                            <x-nav-link href="{{ route('secretaire.rendez-vous.index') }}" :active="request()->routeIs('secretaire.rendez-vous.index')">
                                 📅 Rendez-vous
                             </x-nav-link>
 
